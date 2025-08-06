@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="initial-scale=1.0">
+<title>Picker</title>
+<style>
+body {
+    background:#FFF;
+    color:#000;
+    font-family:verdana, sans-serif;
+    font-size:10pt;
+    margin:0;
+    padding:10px;
+}
+
+a:link, a:visited {
+    color:#008;
+    font-weight:bold;
+    text-decoration:none;
+}
+
+a:active, a:hover {
+    color:#ACF;
+}
+
+.info {
+    font-weight:bold;
+}
+
+button {
+    font-family:inherit;
+    cursor:pointer;
+    border:0;
+    border-radius:3px;
+    padding:0.3em 0.5em;
+    background:#CCC;
+    color:#000;
+}
+
+button:hover {
+    background:#DDD;
+}
+
+button.disabled {
+    background:#DDD;
+    color:#888;
+    cursor:not-allowed;
+}
+
+button.disabled:hover {
+    background:#DDD;
+}
+
+#container {
+    position:relative;
+    margin-left:-10px;
+    margin-right:-10px;
+    padding:10px;
+    overflow:hidden;
+}
+
+@media (min-width:1024px) {
+    /* Put the found favorites beside the picking div when the window is sufficiently large */
+    #picking {
+        float:left;
+        width:636px;
+    }
+
+    #secondary {
+        margin-left:646px;
+    }
+}
+
+@media (min-width:1300px) {
+    /* Once we get to the point where 636px is less than half of the width of the screen, make the picking div just take up half */
+    #picking {
+        width:50%;
+    }
+
+    #secondary {
+        margin-left:51%;
+    }
+}
+
+#pick {
+    background:#58F;
+    color:#FFF;
+    font-size:larger;
+    font-weight:bold;
+    width:6em;
+    border-radius:5px;
+    margin-right:10px;
+}
+
+#pick.disabled {
+    background:#ACF;
+}
+
+#pick:hover {
+    background:#ACF;
+}
+
+.item-list {
+    padding:0;
+    list-style-type:none;
+    line-height:100px;
+}
+
+.item-list li {
+    margin:0;
+    display:inline-block;
+    height:100px;
+    width:100px;
+    line-height:100px;
+    border:3px solid transparent;
+    text-align:center;
+    position:relative;
+    vertical-align:top;
+    overflow:hidden;
+    border-radius:100%;
+    background:#F7F7F7;
+    color:#000;
+}
+
+.item-list li img {
+    vertical-align:middle;
+    max-height:100%;
+    max-width:100%;
+}
+
+.item-list li span {
+    display:inline-block;
+    vertical-align:middle;
+    line-height:1.2;
+}
+
+@media (max-width:636px) {
+    .item-list {
+        line-height:75px;
+    }
+
+    .item-list li {
+        line-height:75px;
+        height:75px;
+        width:75px;
+    }
+}
+
+@media (max-width:423px) {
+    .item-list {
+        line-height:50px;
+    }
+
+    .item-list li {
+        line-height:50px;
+        height:50px;
+        width:50px;
+    }
+}
+
+#evaluating li {
+    cursor:pointer;
+}
+
+#favorites li {
+    cursor:move;
+}
+
+.item-list li:hover {
+    background:#CDF;
+}
+
+.item-list.sorting li:hover {
+    background:#F7F7F7;
+}
+
+#evaluating li.selected {
+    border:3px solid #7AC;
+}
+
+#evaluating, #buttons {
+    text-align:center;
+    margin:auto;
+}
+
+#evaluating li.notice {
+    width:auto;
+    height:auto;
+    max-width:260px;
+    margin:auto;
+    background:#F7F7F7;
+    border-radius:10px;
+    padding:30px 30px;
+    color:#000;
+    text-align:center;
+    line-height:1.4;
+    cursor:auto;
+    font-size:10pt;
+}
+
+#buttons {
+    margin-top:30px;
+    position:relative;
+    z-index:3;
+}
+</style>
+</head>
+<body>
+<h1>Picker</h1>
+
+<p>You can include any content you want here.</p>
+
+<div id="container">
+
+<div id="picking">
+<ul id="evaluating" class="item-list">
+</ul>
+
+<p id="buttons"><button id="pick">Pick</button> <button id="pass">Pass</button> <button id="undo">Undo</button> <button id="redo">Redo</button></p>
+</div>
+
+<div id="secondary">
+<h2>Found favorites</h2>
+
+<ol id="favorites" class="item-list">
+</ol>
+</div>
+</div>
+<script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
+<script src="picker.js"></script>
+<script src="picker-ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.7.0/Sortable.min.js"></script>
+<script>
+'use strict';
+
+var items = [
+  { id: '1', name: 'ANOTHER HIM' },
+  { id: '2', name: 'Beginning' },
+  { id: '3', name: 'School' },
+  { id: '4', name: 'Susie' },
+  { id: '5', name: 'The Door' },
+  { id: '6', name: 'Cliffs' },
+  { id: '7', name: 'The Chase' },
+  { id: '8', name: 'The Legend' },
+  { id: '9', name: 'Lancer' },
+  { id: '10', name: 'Rude Buster' },
+  { id: '11', name: 'Empty Town' },
+  { id: '12', name: 'Weird Birds' },
+  { id: '13', name: 'Field of Hopes and Dreams' },
+  { id: '14', name: 'Fanfare (from Rose of Winter)' },
+  { id: '15', name: 'Lantern' },
+  { id: '16', name: "I'm Very Bad" },
+  { id: '17', name: 'Checker Dance' },
+  { id: '18', name: 'Quiet Autumn' },
+  { id: '19', name: 'Scarlet Forest' },
+  { id: '20', name: 'Thrash Machine' },
+  { id: '21', name: 'Vs. Lancer' },
+  { id: '22', name: 'Basement' },
+  { id: '23', name: 'Imminent Death' },
+  { id: '24', name: 'Vs. Susie' },
+  { id: '25', name: 'Card Castle' },
+  { id: '26', name: 'Rouxls Kaard' },
+  { id: '27', name: 'April 2012' },
+  { id: '28', name: 'Hip Shop' },
+  { id: '29', name: 'Gallery' },
+  { id: '30', name: 'Chaos King' },
+  { id: '31', name: 'Darkness Falls' },
+  { id: '32', name: 'The Circus' },
+  { id: '33', name: 'THE WORLD REVOLVING' },
+  { id: '34', name: 'Friendship' },
+  { id: '35', name: 'THE HOLY' },
+  { id: '36', name: 'Your Power' },
+  { id: '37', name: 'A Town Called Hometown' },
+  { id: '38', name: 'You Can Always Come Home' },
+  { id: '39', name: "Don't Forget" },
+  { id: '40', name: 'Before the Story' },
+  { id: 41, name: 'Faint Glow' },
+  { id: 42, name: 'Girl Next Door' },
+  { id: 43, name: 'My Castle Town' },
+  { id: 44, name: 'Ohhhhohohoho!' },
+  { id: 45, name: 'Queen' },
+  { id: 46, name: 'A CYBER\'S WORLD?' },
+  { id: 47, name: 'A Simple Diversion' },
+  { id: 48, name: 'Almost To The Guys!' },
+  { id: 49, name: 'Cool Beat' },
+  { id: 50, name: 'When I Get Mad I Dance Like This' },
+  { id: 51, name: 'Cyber Battle (Solo)' },
+  { id: 52, name: 'When I Get Happy I Dance Like This' },
+  { id: 53, name: 'Sound Studio' },
+  { id: 54, name: 'Berdly' },
+  { id: 55, name: 'Smart Race' },
+  { id: 56, name: 'Faint Courage (Game Over)' },
+  { id: 57, name: 'WELCOME TO THE CITY' },
+  { id: 58, name: 'Mini Studio' },
+  { id: 59, name: 'Holiday Studio' },
+  { id: 60, name: 'Cool Mixtape' },
+  { id: 61, name: 'HEY EVERY !' },
+  { id: 62, name: 'Spamton' },
+  { id: 63, name: "NOW'S YOUR CHANCE TO BE A" },
+  { id: 64, name: 'Elegant Entrance' },
+  { id: 65, name: 'Bluebird of Misfortune' },
+  { id: 66, name: 'Pandora Palace' },
+  { id: 67, name: 'KEYGEN' },
+  { id: 68, name: 'Acid Tunnel of Love' },
+  { id: 69, name: 'It\'s Pronounced "Rules"' },
+  { id: 70, name: 'Lost Girl' },
+  { id: 71, name: 'Ferris Wheel' },
+  { id: 72, name: 'Attack of the Killer Queen' },
+  { id: 73, name: 'Giga Size' },
+  { id: 74, name: 'Powers Combined' },
+  { id: 75, name: 'Knock You Down !!' },
+  { id: 76, name: 'The Dark Truth' },
+  { id: 77, name: 'Digital Roots' },
+  { id: 78, name: 'Deal Gone Wrong' },
+  { id: 79, name: 'BIG SHOT' },
+  { id: 80, name: 'A Real Boy!' },
+  { id: 81, name: 'Dialtone' },
+  { id: 82, name: 'sans.' },
+  { id: 83, name: 'Chill Jailbreak Alarm To Study And Relax To' },
+  { id: 84, name: 'Until Next Time' },
+  { id: 85, name: 'Before The Story2' },
+  { id: 86, name: 'Berdly (Rejected Concept)' },
+  { id: '87', name: 'Flashback (Excerpt)' },
+  { id: '88', name: 'Feature Presentation' },
+  { id: '89', name: 'And Now For Today’s Sponsors…!' },
+  { id: '90', name: 'MIKE, the BOARD, please!' },
+  { id: '91', name: 'Sandy Board' },
+  { id: '92', name: 'Adventure Board' },
+  { id: '93', name: 'Query?' },
+  { id: '94', name: 'Quiz!' },
+  { id: '95', name: 'Dig! Dig! To The Center of the Earth!' },
+{ id: '96', name: 'Pushing Buddies' },
+{ id: '97', name: 'Ruder Buster' },
+{ id: '98', name: 'Physical Challenge' },
+{ id: '99', name: 'Board Clear!' },
+{ id: '100', name: 'Welcome to the Green Room' },
+{ id: '101', name: 'Vapor Buster' },
+{ id: '102', name: "Paradise, Paradise" },
+{ id: '103', name: 'Raft Ride' },
+{ id: '104', name: 'SOUTH OF THE BORDER!!' },
+{ id: '105', name: 'Sound Check' },
+{ id: '106', name: 'Raise Up Your Bat' },
+{ id: '107', name: 'KING OF ROLYPOLY' },
+{ id: '108', name: 'Glowing Snow' },
+{ id: '109', name: 'Big City Board' },
+{ id: '110', name: 'Doom Board' },
+{ id: '111', name: 'Metaphysical Challenge' },
+{ id: '112', name: 'TV WORLD' },
+{ id: '113', name: 'It’s TV Time!' },
+{ id: '114', name: 'Hall of Fame' },
+{ id: '115', name: 'Breath' },
+{ id: '116', name: 'Black Knife' },
+{ id: '117', name: 'Crickets' },
+{ id: '118', name: 'Dump' },
+{ id: '119', name: 'SWORD' },
+{ id: '120', name: 'NORTHERNLIGHT' },
+{ id: '121', name: 'GLACEIR' },
+{ id: '122', name: 'BIT ROOTS' },
+{ id: '123', name: 'ERAM' },
+{ id: '124', name: 'BURNING EYES' },
+
+{ id: '125', name: "Old wooden rafters" },
+{ id: '126', name: 'Hymn' },
+{ id: '127', name: 'Another day in hometown' },
+{ id: '128', name: 'Friends' },
+{ id: '129', name: 'Castle Funk' },
+{ id: '130', name: 'Knock You Down!! (Rhythm Ver.)' },
+{ id: '131', name: 'Gingerbread House' },
+{ id: '132', name: 'The distance between two' },
+{ id: '133', name: 'C' },
+{ id: '134', name: 'ATRIUM' },
+{ id: '135', name: 'Dark Sanctuary' },
+{ id: '136', name: 'From Now On' },
+{ id: '137', name: 'Gyaa Ha ha!' },
+{ id: '138', name: 'Fireplace' },
+{ id: '139', name: 'A DARK ZONE' },
+{ id: '140', name: 'Mysterious Ringing' },
+{ id: '141', name: 'Ever Higher' },
+{ id: '142', name: 'Wise words' },
+{ id: '143', name: 'Piano that may not be played that well' },
+{ id: '144', name: 'Hammer of Justice' },
+{ id: '145', name: '12am' },
+{ id: '146', name: 'The Second Sanctuary' },
+{ id: '147', name: 'Ripple' },
+{ id: '148', name: '13am' },
+{ id: '149', name: "The Third Sanctuary" },
+{ id: '150', name: 'Dark Place' },
+{ id: '151', name: 'Heavy Footsteps' },
+{ id: '152', name: 'Crumbling Tower' },
+{ id: '153', name: 'SPAWN' },
+{ id: '154', name: 'GUARDIAN' },
+{ id: '155', name: 'Need a hand!?' },
+{ id: '156', name: 'The place where it rained' },
+{ id: '157', name: 'The Ol Jitterbug' },
+{ id: '158', name: 'Neverending Night' },
+{ id: '159', name: 'The LEGEND…?' },
+{ id: '160', name: 'With Hope Crossed On Our Hearts' },
+{ id: '161', name: 'Volume Adjustment' },
+{ id: '162', name: 'Catswing' },
+{ id: '163', name: 'Air Waves' },
+{ id: '164', name: 'Concert for you' }
+];
+
+var myPicker = new picker.Picker({
+    items: items,
+	defaultSettings: {
+    minBatchSize: 5,
+    maxBatchSize: 5
+  }
+});
+
+var pickerUI = new PickerUI(myPicker, {
+    elements: {
+        pick: "#pick",
+        pass: "#pass",
+        undo: "#undo",
+        redo: "#redo",
+        evaluating: "#evaluating",
+        favorites: "#favorites"
+    }
+});
+
+pickerUI.initialize();
+
+/* Sortable favorites - you can safely remove this, and the Sortable.min.js script, if you don't want to be able to sort your favorite list. */
+var sortable = new Sortable(pickerUI.elem.favorites.get(0), {
+    draggable: '.item',
+    animation: 100,
+    onStart: function() {
+        pickerUI.elem.favorites.addClass("sorting");
+    },
+    onEnd: function() {
+        pickerUI.elem.favorites.removeClass("sorting");
+    },
+    onUpdate: function() {
+        myPicker.setFavorites(pickerUI.elem.favorites.children().map(function() {
+            return pickerUI.getItem(this);
+        }).get());
+        pickerUI.update(true);
+    }
+});
+/* End sortable favorites */
+</script>
+</body>
+</html>
